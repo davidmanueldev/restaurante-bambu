@@ -4,7 +4,9 @@ const invalid = (message) => { throw new CartValidationError(message); };
 const idOf = (item) => String(item?._id ?? '');
 const cents = (value) => {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) invalid('Precio de menú inválido');
-  return Math.round(value * 100);
+  const result = Math.round(value * 100);
+  if (!Number.isSafeInteger(result)) invalid('El importe excede el rango seguro');
+  return result;
 };
 const snapshot = (item) => ({
   _id: idOf(item), name: item.name, image: item.image, basePrice: item.basePrice,
@@ -63,6 +65,8 @@ export function priceCart(cart, menu, categories) {
       name: item.name, amount,
     };
   });
-  if (lines.some(line => line.amount <= 0)) invalid('El importe debe ser mayor que cero');
-  return {lines, products: lines.map(line => line.product), total: lines.reduce((sum, line) => sum + line.amount, 0)};
+  if (lines.some(line => line.amount <= 0 || !Number.isSafeInteger(line.amount))) invalid('El importe debe ser un entero seguro mayor que cero');
+  const total = lines.reduce((sum, line) => sum + line.amount, 0);
+  if (!Number.isSafeInteger(total)) invalid('El importe excede el rango seguro');
+  return {lines, products: lines.map(line => line.product), total};
 }

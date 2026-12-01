@@ -5,21 +5,35 @@ import toast from "react-hot-toast";
 
 export const CartContext = createContext({});
 
-export function cartProductPrice(cartProduct) {
-  if (cartProduct.isPlate) {
-    return cartProduct.basePrice || 0;
+const toAmount = (value) => {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value < 0) throw new TypeError('Precio inválido');
+    return value;
   }
-  
-  let price = cartProduct.basePrice || 0;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+  }
+  throw new TypeError('Precio inválido');
+};
+
+export function cartProductPrice(cartProduct) {
+  if (!cartProduct || typeof cartProduct !== 'object') throw new TypeError('Producto inválido');
+  const base = cartProduct.basePrice === undefined ? 0 : toAmount(cartProduct.basePrice);
+  if (cartProduct.isPlate) {
+    return Math.round(base * 100) / 100;
+  }
+
+  let price = base;
   if (cartProduct.size) {
-    price += cartProduct.size.price;
+    price += toAmount(cartProduct.size.price);
   }
   if (cartProduct.extras?.length > 0) {
     for (const extra of cartProduct.extras) {
-      price += extra.price;
+      price += toAmount(extra.price);
     }
   }
-  return price;
+  return Math.round(price * 100) / 100;
 }
 
 export function AppProvider({children}) {
