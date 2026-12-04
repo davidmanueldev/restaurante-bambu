@@ -10,65 +10,69 @@ export default function MenuPage() {
   const [recommendations, setRecommendations] = useState(null);
 
   useEffect(() => {
-    fetch('/api/categories').then(res => {
-      res.json().then(categories => setCategories(categories))
-    });
-    fetch('/api/menu-items').then(res => {
-      res.json().then(menuItems => setMenuItems(menuItems));
-    });
-    fetch('/api/recommendations').then(res => {
-      res.json().then(data => setRecommendations(data)).catch(() => {});
-    }).catch(() => {});
+    fetch('/api/categories')
+      .then(res => res.json())
+      .then(data => { if (Array.isArray(data)) setCategories(data); })
+      .catch(() => {});
+    fetch('/api/menu-items')
+      .then(res => res.json())
+      .then(data => { if (Array.isArray(data)) setMenuItems(data); })
+      .catch(() => {});
+    fetch('/api/recommendations')
+      .then(res => res.json())
+      .then(data => setRecommendations(data))
+      .catch(() => {});
   }, []);
 
-  const filteredItems = menuItems.filter(item => 
+  const filteredItems = menuItems.filter(item =>
     item.name.toLowerCase().includes(searchPhrase.toLowerCase())
   );
 
   return (
-    <section className="mt-8 mb-24 px-4 max-w-7xl mx-auto overflow-x-hidden">
-      <div className="text-center mb-16">
-        <SectionHeaders mainHeader="Nuestro Menú" subHeader="Explora" />
-      </div>
+    <section className="mt-4 mb-24 max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <SectionHeaders mainHeader="Nuestro menú" subHeader="Carta completa" />
 
-      <div className="max-w-2xl mx-auto mb-20 relative group px-2">
-        <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none text-primary-500 group-focus-within:text-primary-600 transition-colors z-10">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-6 h-6">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-          </svg>
-        </div>
-        <input 
-          type="text" 
-          placeholder="Busca tu platillo favorito..."
-          className="w-full bg-white border-2 border-gray-100 rounded-full py-5 pl-16 pr-12 text-lg font-medium shadow-xl shadow-primary-100/20 focus:ring-4 focus:ring-primary-100 focus:border-primary-400 transition-all outline-none placeholder:text-gray-300 relative"
-          value={searchPhrase}
-          onChange={ev => setSearchPhrase(ev.target.value)}
-        />
-        {searchPhrase && (
-          <button 
-            onClick={() => setSearchPhrase('')}
-            className="absolute inset-y-0 right-4 flex items-center pr-4 text-gray-400 hover:text-red-500 transition-colors"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+        <div className="w-full md:w-80 relative mb-8">
+          <div className="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-stone-400">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
             </svg>
-          </button>
-        )}
+          </div>
+          <input
+            type="text"
+            placeholder="Buscar plato"
+            className="!mb-0 !pl-10 !pr-9"
+            value={searchPhrase}
+            onChange={ev => setSearchPhrase(ev.target.value)}
+          />
+          {searchPhrase && (
+            <button
+              type="button"
+              onClick={() => setSearchPhrase('')}
+              className="absolute inset-y-0 right-2 !p-1.5 text-stone-400 hover:text-stone-700"
+              aria-label="Limpiar búsqueda"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* ─── Sección de Recomendaciones ─── */}
+      {/* Recomendaciones */}
       {recommendations?.recommendations?.length > 0 && !searchPhrase && (
-        <div className="mb-20 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          <div className="flex items-center gap-4 mb-10">
-            <h3 className="text-3xl font-black text-primary-950 tracking-tighter whitespace-nowrap">
-              {recommendations.source === 'personal' ? '🎯 Recomendado para ti' : '🔥 Lo más popular'}
+        <div className="mb-14">
+          <div className="flex items-baseline justify-between gap-4 border-b border-stone-200/80 pb-3 mb-6">
+            <h3 className="text-lg font-medium text-stone-900">
+              {recommendations.source === 'personal' ? 'Recomendado para ti' : 'Lo más pedido'}
             </h3>
-            <div className="h-px bg-gray-100 grow"></div>
-            <span className="bg-primary-50 text-primary-600 px-4 py-1 rounded-full text-sm font-bold">
-              {recommendations.message}
+            <span className="text-xs text-stone-500">
+              {recommendations.source === 'personal' ? 'Basado en tus pedidos' : 'Popular hoy'}
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {recommendations.recommendations.slice(0, 3).map(item => (
               <MenuItem key={item._id} {...item} />
             ))}
@@ -81,17 +85,14 @@ export default function MenuPage() {
         if (categoryItems.length === 0) return null;
 
         return (
-          <div key={c._id} className="mb-20 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="flex items-center gap-4 mb-10">
-              <h3 className="text-3xl font-black text-primary-950 tracking-tighter whitespace-nowrap">
-                {c.name}
-              </h3>
-              <div className="h-px bg-gray-100 grow"></div>
-              <span className="bg-primary-50 text-primary-600 px-4 py-1 rounded-full text-sm font-bold">
-                {categoryItems.length} items
+          <div key={c._id} className="mb-14">
+            <div className="flex items-baseline justify-between gap-4 border-b border-stone-200/80 pb-3 mb-6">
+              <h3 className="text-lg font-medium text-stone-900">{c.name}</h3>
+              <span className="text-xs font-mono text-stone-400 tabular-nums">
+                {categoryItems.length} {categoryItems.length === 1 ? 'opción' : 'opciones'}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {categoryItems.map(item => (
                 <MenuItem key={item._id} {...item} />
               ))}
@@ -101,13 +102,13 @@ export default function MenuPage() {
       })}
 
       {filteredItems.length === 0 && (
-        <div className="text-center py-24 bg-gray-50 rounded-[4rem] border-2 border-dashed border-gray-200">
-          <div className="text-6xl mb-6">🍽️</div>
-          <h3 className="text-2xl font-black text-primary-950 tracking-tighter mb-2">No encontramos nada...</h3>
-          <p className="text-gray-500 font-medium">Intenta con otro nombre o ingrediente.</p>
-          <button 
+        <div className="text-center py-16 bg-white rounded-xl border border-stone-200">
+          <h3 className="text-base font-medium text-stone-900 mb-1">Sin resultados</h3>
+          <p className="text-sm text-stone-500 mb-4">No encontramos platos con ese nombre.</p>
+          <button
+            type="button"
             onClick={() => setSearchPhrase('')}
-            className="mt-8 text-primary-600 font-bold hover:underline underline-offset-4"
+            className="text-sm font-medium text-primary-700 hover:text-primary-800"
           >
             Ver todo el menú
           </button>

@@ -1,42 +1,49 @@
 import Right from "@/components/icons/Right";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Hero() {
   return (
-    <section className="hero md:mt-8 mb-24">
-      <div className="py-12 md:py-20">
-        <h1 className="text-5xl md:text-7xl font-black tracking-tighter leading-[1.1]">
-          Todo es mejor<br />
-          con una&nbsp;
-          <span className="text-primary-600">
-            Buena Parrilla
-          </span>
-        </h1>
-        <p className="my-10 text-gray-500 text-lg md:text-xl font-light leading-relaxed max-w-lg">
-          Disfrute de la mejor comida en <span className="font-semibold text-primary-800">The Grill Bambú</span>. Ofrecemos una experiencia artesanal diseñada para satisfacer los paladares más exigentes.
+    <section className="hero md:mt-6 mb-20">
+      <div className="py-8 md:py-16">
+        <p className="inline-flex items-center gap-2 text-xs font-medium text-stone-500 mb-4">
+          <span className="w-1.5 h-1.5 rounded-full bg-primary-600" />
+          El Alto, La Paz · Todos los días de 11:00 a 22:00
         </p>
-        <div className="flex flex-col sm:flex-row gap-6 text-base">
-          <button className="bg-primary-600 hover:bg-primary-700 text-white px-10 py-5 rounded-full font-bold shadow-xl shadow-primary-200 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-3">
-            ORDENAR AHORA
-            <Right className="w-5 h-5" />
-          </button>
-          <button className="flex items-center justify-center border-2 border-gray-100 bg-white hover:bg-gray-50 text-gray-700 px-10 py-5 rounded-full font-bold transition-all hover:scale-105 active:scale-95 gap-3">
-            <a href="#about">Nuestra Historia</a>
-            <Right className="w-5 h-5" />
-          </button>
+        <h1 className="text-4xl md:text-6xl font-medium tracking-tight leading-[1.06] text-stone-900">
+          Parrilla al carbón,
+          <br />
+          <span className="text-primary-700">servida al punto.</span>
+        </h1>
+        <p className="mt-6 mb-8 text-stone-600 text-base md:text-lg leading-relaxed max-w-lg">
+          En The Grill Bambú preparas tu plato eligiendo carnes y guarnición, reservas tu mesa en línea o pides para recoger sin esperas.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/pedidos"
+            className="inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-5 py-3 rounded-lg text-sm font-medium transition-colors duration-150 active:scale-[0.98]"
+          >
+            Armar pedido
+            <Right className="w-4 h-4" />
+          </Link>
+          <Link
+            href="/reservations"
+            className="inline-flex items-center justify-center gap-2 border border-stone-200 bg-white hover:bg-stone-50 text-stone-800 px-5 py-3 rounded-lg text-sm font-medium transition-colors duration-150 active:scale-[0.98]"
+          >
+            Reservar mesa
+          </Link>
         </div>
       </div>
-      <div className="relative hidden md:block h-[600px] w-full">
-        <div className="absolute inset-0 bg-primary-100/30 rounded-3xl -rotate-2 -z-10 transition-transform hover:rotate-0 duration-700"></div>
-        <div className="relative h-full w-full drop-shadow-2xl">
-          <Image 
-            src={'/carne.png'} 
-            layout={'fill'} 
-            objectFit={'contain'} 
-            alt={'parrilla'} 
-            className="hover:scale-110 transition-transform duration-700 ease-out"
-          />
-        </div>
+
+      <div className="relative hidden md:block h-[460px] w-full rounded-2xl bg-stone-100/80 border border-stone-200/80 overflow-hidden">
+        <Image
+          src="/carne.png"
+          fill
+          sizes="(max-width: 768px) 100vw, 50vw"
+          alt="Corte a la parrilla de Restaurante Bambú"
+          className="object-contain p-8"
+          priority
+        />
       </div>
     </section>
   );

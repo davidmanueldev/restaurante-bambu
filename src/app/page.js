@@ -1,60 +1,56 @@
 import Whatsapp from "@/components/icons/Whatsapp";
 import Hero from "@/components/layout/Hero";
 import HomeMenu from "@/components/layout/HomeMenu";
-import SectionHeaders from "@/components/layout/SectionHeaders";
 
 export default function Home() {
   return (
     <>
       <Hero />
       <HomeMenu />
-      
-      <section className="my-32" id="about">
-        <div className="bg-bambu-950 text-white rounded-[3rem] p-12 md:p-24 relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary-600/20 blur-[100px] rounded-full"></div>
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-accent-fire/10 blur-[100px] rounded-full"></div>
-          
-          <div className="relative z-10 grid md:grid-cols-2 gap-16 items-center">
+
+      <section className="my-20" id="about">
+        <div className="bg-stone-900 text-stone-100 rounded-2xl p-8 md:p-14 border border-stone-800">
+          <div className="grid md:grid-cols-2 gap-10 items-start">
             <div>
-              <h3 className="uppercase text-primary-400 font-bold tracking-[0.2em] text-sm mb-4">
-                Nuestra Historia
-              </h3>
-              <h2 className="text-4xl md:text-6xl font-black tracking-tighter mb-8 leading-tight">
-                Tradición y <br/>
-                <span className="text-primary-300">Pasión por el Fuego</span>
+              <p className="text-xs font-medium text-stone-400 mb-2">
+                Nuestra historia
+              </p>
+              <h2 className="text-3xl md:text-4xl font-medium tracking-tight leading-tight text-white">
+                Cocina al carbón en El Alto
               </h2>
-              <div className="w-20 h-1.5 bg-accent-fire mb-8 rounded-full"></div>
             </div>
-            <div className="text-primary-50/70 text-lg font-light leading-relaxed flex flex-col gap-6">
+            <div className="text-stone-300 text-sm md:text-base leading-relaxed space-y-4">
               <p>
-                En <span className="font-semibold text-white">The Grill Bambú</span>, cada plato es una obra maestra forjada en el calor de nuestra cocina artesanal. Nuestra historia comenzó con una visión simple: fusionar los sabores más frescos de la naturaleza con la intensidad del fuego tradicional.
+                En <span className="font-medium text-white">The Grill Bambú</span> preparamos cortes de res, pollo al spiedo y broaster al momento, con guarniciones hechas cada día.
               </p>
               <p>
-                Seleccionamos cuidadosamente cada ingrediente, priorizando la calidad y la frescura para ofrecer una experiencia gastronómica que trasciende lo convencional.
+                Puedes reservar mesa antes de llegar, armar tu plato a medida desde la web o acumular puntos en cada compra con Bambú Rewards.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="text-center my-32 py-24 bg-bambu-50/30 rounded-[3rem]" id="contact">
-        <SectionHeaders
-          subHeader={'Estamos para servirle'}
-          mainHeader={'Hablemos de su Experiencia'}
-        />
-        <p className="text-gray-500 max-w-xl mx-auto mb-12 text-lg">
-          ¿Tiene alguna duda o desea realizar un pedido especial? Nuestro equipo está listo para atenderle con la calidez que nos caracteriza.
+      <section className="my-20 py-14 px-6 bg-white rounded-2xl border border-stone-200/80 text-center" id="contact">
+        <p className="text-xs font-medium text-stone-500 mb-1">Atención directa</p>
+        <h2 className="text-2xl md:text-3xl font-medium tracking-tight text-stone-900 mb-3">
+          Consultas y pedidos especiales
+        </h2>
+        <p className="text-stone-500 max-w-lg mx-auto mb-8 text-sm md:text-base">
+          Si coordinas un pedido grupal o tienes dudas sobre tu reservación, escríbenos por WhatsApp.
         </p>
-        <div className="flex justify-center gap-6 mt-8">
-          <a className="flex justify-center bg-whatsapp hover:bg-[#39ad48] items-center gap-4 text-white font-black text-2xl md:text-3xl px-12 py-6 rounded-full shadow-xl shadow-green-200 transition-all hover:scale-105 active:scale-95" 
-             href="https://api.whatsapp.com/send?phone=59162294912&text=Hola%2C%20tengo%20una%20consulta%20con%20mi%20pedido" 
-             target="_blank">
-            <Whatsapp className="w-8 h-8 md:w-10 md:h-10"/>
-            +591 62294912
+        <div className="flex justify-center">
+          <a
+            className="inline-flex items-center justify-center gap-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium text-sm px-6 py-3 rounded-lg transition-colors duration-150"
+            href="https://api.whatsapp.com/send?phone=59162294912&text=Hola%2C%20tengo%20una%20consulta%20con%20mi%20pedido"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Whatsapp className="w-5 h-5" />
+            <span className="font-mono tabular-nums">+591 62294912</span>
           </a>
         </div>
       </section>
     </>
-  )
+  );
 }
-
