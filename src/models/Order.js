@@ -12,6 +12,7 @@ const OrderSchema = new Schema({
   selectedTime: String,
   paymentMethod: String,
   advanceAmount: Number,
+  qrReference: String,
   orderType: {
     type: String,
     enum: ['DINE_IN', 'TAKEOUT'],
