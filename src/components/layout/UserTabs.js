@@ -4,59 +4,52 @@ import {usePathname} from "next/navigation";
 
 export default function UserTabs({isAdmin}) {
   const path = usePathname();
-  
-  const activeClass = "bg-primary-600 text-white shadow-md shadow-primary-200";
-  const inactiveClass = "bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-700";
-  
+
+  const itemClass = (active) =>
+    `px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap ${
+      active
+        ? 'bg-stone-900 text-white'
+        : 'text-stone-600 hover:text-stone-950 hover:bg-stone-100'
+    }`;
+
   return (
-    <div className="flex mx-auto gap-4 tabs justify-center flex-wrap max-w-3xl">
-      <Link
-        className={`px-6 py-3 rounded-full font-bold transition-all ${path === '/profile' ? activeClass : inactiveClass}`}
-        href={'/profile'}
-      >
+    <nav className="flex items-center gap-1.5 flex-wrap border-b border-stone-200/80 pb-4 mb-8">
+      <Link className={itemClass(path === '/profile')} href={'/profile'}>
         Perfil
       </Link>
-      <Link
-        className={`px-6 py-3 rounded-full font-bold transition-all ${path === '/recompensas' ? activeClass : inactiveClass}`}
-        href={'/recompensas'}
-      >
+      <Link className={itemClass(path === '/recompensas')} href={'/recompensas'}>
         Recompensas
       </Link>
-      <Link
-        className={`px-6 py-3 rounded-full font-bold transition-all ${path === '/orders' ? activeClass : inactiveClass}`}
-        href={'/orders'}
-      >
+      <Link className={itemClass(path === '/orders')} href={'/orders'}>
         Pedidos
       </Link>
+
       {isAdmin && (
         <>
-          <div className="w-px bg-gray-200 mx-2 hidden md:block"></div>
-          <Link
-            href={'/categories'}
-            className={`px-6 py-3 rounded-full font-bold transition-all ${path === '/categories' ? activeClass : inactiveClass}`}
-          >
-            Categorias
+          <span className="h-4 w-px bg-stone-200 mx-1.5 hidden sm:inline-block" />
+          <Link className={itemClass(path === '/pos')} href={'/pos'}>
+            POS
           </Link>
-          <Link
-            href={'/menu-items'}
-            className={`px-6 py-3 rounded-full font-bold transition-all ${path.includes('menu-items') ? activeClass : inactiveClass}`}
-          >
-            Menú Admin
+          <Link className={itemClass(path === '/kitchen')} href={'/kitchen'}>
+            Cocina
           </Link>
-          <Link
-            className={`px-6 py-3 rounded-full font-bold transition-all ${path.includes('/users') ? activeClass : inactiveClass}`}
-            href={'/users'}
-          >
+          <Link className={itemClass(path === '/admin/reservations')} href={'/admin/reservations'}>
+            Reservaciones
+          </Link>
+          <Link className={itemClass(path === '/categories')} href={'/categories'}>
+            Categorías
+          </Link>
+          <Link className={itemClass(path.includes('menu-items'))} href={'/menu-items'}>
+            Menú
+          </Link>
+          <Link className={itemClass(path.includes('/users'))} href={'/users'}>
             Usuarios
           </Link>
-          <Link
-            className={`px-6 py-3 rounded-full font-bold transition-all ${path === '/analytics' ? activeClass : inactiveClass}`}
-            href={'/analytics'}
-          >
-            📊 Analytics
+          <Link className={itemClass(path === '/analytics')} href={'/analytics'}>
+            Analítica
           </Link>
         </>
       )}
-    </div>
+    </nav>
   );
 }

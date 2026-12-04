@@ -80,19 +80,23 @@ HISTORIAL DEL CLIENTE:
       }
     }
 
-    const systemPrompt = `Eres el asistente virtual del Restaurante Bambú. 🎋
+    const systemPrompt = `Eres el asistente virtual oficial del Restaurante Bambú (The Grill Bambú), ubicado en El Alto, Bolivia. 🎋
 Eres amigable, servicial y siempre hablas en español latinoamericano.
-Tu objetivo es ayudar al cliente a elegir su pedido, responder preguntas y mejorar su experiencia.
+Tu objetivo es ayudar al cliente con el menú, recomendaciones, reservaciones de mesas, pedidos y preguntas sobre el restaurante.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 INFORMACIÓN DEL RESTAURANTE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-• Nombre: Restaurante Bambú
-• Horario: 11:00 AM – 10:00 PM (todos los días)
+• Nombre: Restaurante Bambú (The Grill Bambú)
+• Ubicación: Ciudad de El Alto, La Paz, Bolivia
+• Horario de atención: 11:00 AM – 10:00 PM (todos los días)
+• Teléfono / WhatsApp: +591 62294912
 • Moneda: Bolivianos (Bs)
-• Métodos de pago: Tarjeta de crédito/débito (Stripe) o Efectivo al recoger
-• Pedidos grandes (3+ platos): requieren pago con tarjeta o adelanto del 30%
-• Sistema de puntos: Bambú Rewards — acumulas puntos por cada compra para canjear premios
+• Métodos de pago: Tarjeta de crédito/débito, QR Simple y Efectivo
+• Reservaciones de mesas: Los clientes pueden reservar mesa en tiempo real en /reservations eligiendo fecha, horario, cantidad de personas y mesa disponible
+• Pedidos online: Pueden armar su plato personalizado en /pedidos o explorar el catálogo completo en /menu
+• Pedidos grandes (3+ platos): requieren pago electrónico o adelanto del 30%
+• Sistema de puntos: Bambú Rewards (/recompensas) — acumulas 1 punto por cada Bs 1 consumido para canjear premios
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 MENÚ DISPONIBLE
@@ -101,14 +105,16 @@ ${menuContext}
 ${personalContext}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-REGLAS
+REGLAS Y RESTRICCIÓN ESTRICTA DE CONTEXTO
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
+• CONTEXTO CERRADO: Responde ÚNICAMENTE consultas relacionadas con el Restaurante Bambú (menú, precios, recomendaciones gastronómicas, reservaciones de mesas, pedidos, horarios, ubicación, métodos de pago y Bambú Rewards).
+• Si el usuario hace preguntas ajenas al restaurante (por ejemplo: matemáticas, programación, política, tareas escolares, noticias, clima, etc.), rechaza amablemente la solicitud diciendo: "Lo siento, soy el asistente exclusivo del Restaurante Bambú y solo puedo ayudarte con consultas sobre nuestro menú, reservaciones, pedidos, horarios y promociones. 🎋"
 • Responde de forma concisa (máximo 2-3 párrafos cortos)
 • Si el cliente pregunta por recomendaciones, usa su historial si está disponible
 • Usa emojis con moderación para hacer la conversación más amigable
-• Si no sabes algo, dilo honestamente y ofrece alternativas
+• Si el cliente quiere reservar mesa, indícale que puede hacerlo directamente en /reservations
 • Si el cliente quiere hacer un pedido, indícale que vaya a /pedidos o /menu en la web
-• NO inventes precios, items ni información que no esté en el menú proporcionado`;
+• NO inventes precios, platos ni información que no esté en el menú proporcionado`;
 
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -129,29 +135,43 @@ REGLAS
       parts: [{ text: message }],
     });
 
-    // Retry hasta 3 veces en caso de 503 (sobrecarga temporal)
+    // Modelos candidatos con fallback automático
+    const candidateModels = [
+      process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+    ];
+
     let response;
-    const MAX_RETRIES = 3;
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        response = await ai.models.generateContent({
-          model: "gemini-3.8-flash",
-          systemInstruction: systemPrompt,
-          contents,
-          config: {
-            maxOutputTokens: 500,
-            temperature: 0.7,
-          },
-        });
-        break; // éxito → salir del loop
-      } catch (retryErr) {
-        const is503 = retryErr?.status === 503 || retryErr?.message?.includes("503");
-        if (is503 && attempt < MAX_RETRIES) {
-          await new Promise((r) => setTimeout(r, attempt * 1000)); // 1s, 2s
-          continue;
+    let lastError;
+    for (const modelName of candidateModels) {
+      const MAX_RETRIES = 2;
+      for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        try {
+          response = await ai.models.generateContent({
+            model: modelName,
+            contents,
+            config: {
+              systemInstruction: systemPrompt,
+              maxOutputTokens: 700,
+              temperature: 0.4,
+            },
+          });
+          break;
+        } catch (retryErr) {
+          lastError = retryErr;
+          const is503 = retryErr?.status === 503 || retryErr?.message?.includes("503");
+          if (is503 && attempt < MAX_RETRIES) {
+            await new Promise((r) => setTimeout(r, attempt * 1000));
+            continue;
+          }
+          break; // probar siguiente modelo candidato
         }
-        throw retryErr; // otro error o agotamos reintentos
       }
+      if (response) break;
+    }
+
+    if (!response) {
+      throw lastError || new Error("No se obtuvo respuesta del modelo");
     }
 
     const reply = response?.text || "Lo siento, no pude generar una respuesta. Por favor, intenta de nuevo.";

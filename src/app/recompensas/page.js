@@ -2,103 +2,175 @@
 import {useSession} from "next-auth/react";
 import {redirect} from "next/navigation";
 import {useEffect, useState} from "react";
-import SectionHeaders from "@/components/layout/SectionHeaders";
 import UserTabs from "@/components/layout/UserTabs";
 import Image from "next/image";
 import toast from "react-hot-toast";
 
-const REWARDS = [
-  { id: 1, name: 'Bebida 500ml', points: 100, image: '/sallad1.png' },
-  { id: 2, name: 'Guarnición Extra', points: 200, image: '/sallad2.png' },
-  { id: 3, name: 'Postre Especial', points: 350, image: '/pizza.png' },
-  { id: 4, name: 'Plato 1 Carne Gratis', points: 800, image: '/carne.png' },
-];
-
 export default function RecompensasPage() {
   const session = useSession();
-  const [user, setUser] = useState(null);
+  const [points, setPoints] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [catalog, setCatalog] = useState([]);
+  const [redemptions, setRedemptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [redeemingId, setRedeemingId] = useState(null);
   const {status} = session;
 
   useEffect(() => {
     if (status === 'authenticated') {
-      fetch('/api/profile').then(response => {
-        response.json().then(data => {
-          setUser(data);
-          setIsAdmin(data.admin);
+      fetch('/api/rewards')
+        .then(res => res.json())
+        .then(data => {
+          setPoints(data.points || 0);
+          setIsAdmin(Boolean(data.admin));
+          setCatalog(data.catalog || []);
+          setRedemptions(data.redemptions || []);
           setLoading(false);
         })
-      });
+        .catch(() => setLoading(false));
     } else if (status === 'unauthenticated') {
       redirect('/login');
     }
-  }, [session, status]);
+  }, [status]);
 
   if (loading) {
-    return <div className="text-center mt-24">Cargando perfil...</div>;
+    return (
+      <section className="mt-4 max-w-5xl mx-auto">
+        <div className="py-20 text-center text-sm text-stone-500">Cargando recompensas...</div>
+      </section>
+    );
   }
 
-  const userPoints = user?.points || 0;
-
-  function handleRedeem(reward) {
-    if (userPoints < reward.points) {
+  async function handleRedeem(reward) {
+    if (points < reward.points || redeemingId) {
       toast.error('Puntos insuficientes');
       return;
     }
-    // Lógica futura para registrar el canje
-    toast.success(`¡Has canjeado ${reward.name}! Te contactaremos para entregarlo.`);
+
+    setRedeemingId(reward.id);
+    try {
+      const res = await fetch('/api/rewards', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({rewardId: reward.id}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'No se pudo completar el canje');
+        return;
+      }
+
+      setPoints(data.points);
+      setRedemptions(prev => [data.redemption, ...prev]);
+      toast.success(`Canje registrado: ${reward.name} (${data.redemption.code})`);
+    } catch {
+      toast.error('Error de conexión al canjear');
+    } finally {
+      setRedeemingId(null);
+    }
   }
 
   return (
-    <section className="mt-8 mb-24 max-w-7xl mx-auto">
+    <section className="mt-4 mb-24 max-w-5xl mx-auto">
       <UserTabs isAdmin={isAdmin} />
-      
-      <div className="mt-12 max-w-4xl mx-auto">
-        <SectionHeaders mainHeader="Bambú Rewards" subHeader="Tu Fidelidad" />
-        
-        {/* Points Card */}
-        <div className="bg-gradient-to-r from-bambu-900 to-bambu-950 p-10 rounded-[3rem] text-white shadow-2xl relative overflow-hidden mb-16">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-accent-leaf/20 blur-[80px] rounded-full"></div>
-          <div className="relative z-10 text-center">
-            <h3 className="text-primary-300 uppercase tracking-[0.2em] font-bold text-sm mb-4">Saldo Actual</h3>
-            <div className="text-6xl md:text-8xl font-black tracking-tighter mb-2">
-              {userPoints}
-            </div>
-            <p className="text-primary-100/70 font-medium">Puntos Acumulados</p>
+
+      <div className="mb-6">
+        <p className="text-xs font-medium text-stone-500 mb-1">Fidelización</p>
+        <h1 className="text-2xl md:text-3xl font-medium tracking-tight text-stone-900">
+          Bambú Rewards
+        </h1>
+      </div>
+
+      {/* Points Card — clean warm charcoal surface, no blobs */}
+      <div className="bg-stone-900 text-white rounded-2xl p-6 md:p-8 border border-stone-800 flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-8">
+        <div>
+          <p className="text-xs font-medium text-stone-400 mb-2">Saldo disponible</p>
+          <div className="text-4xl md:text-5xl font-medium tracking-tight font-mono tabular-nums">
+            {points} <span className="text-base font-sans text-stone-400">pts</span>
           </div>
         </div>
+        <p className="text-xs text-stone-400 max-w-xs">
+          Acumulas 1 punto por cada Bs 1 consumido en tus pedidos presenciales y en línea.
+        </p>
+      </div>
 
-        {/* Rewards Catalog */}
-        <h3 className="text-2xl font-black text-primary-950 mb-8 text-center">Catálogo de Premios</h3>
-        
-        <div className="grid sm:grid-cols-2 gap-8">
-          {REWARDS.map(reward => {
-            const canRedeem = userPoints >= reward.points;
+      {/* Catalog */}
+      <div className="mb-10">
+        <h2 className="text-base font-medium text-stone-900 mb-4">Catálogo de premios</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {catalog.map(reward => {
+            const canRedeem = points >= reward.points;
+            const isBusy = redeemingId === reward.id;
             return (
-              <div key={reward.id} className="bg-white rounded-[2rem] p-6 border-2 border-gray-50 shadow-md flex items-center gap-6 transition-transform hover:-translate-y-1">
-                <div className="w-24 h-24 bg-gray-50 rounded-2xl p-2 shrink-0">
-                  <Image src={reward.image} alt={reward.name} width={100} height={100} className="w-full h-full object-contain" />
+              <div
+                key={reward.id}
+                className="bg-white rounded-xl p-5 border border-stone-200/80 flex items-center gap-4"
+              >
+                <div className="w-16 h-16 bg-stone-50 rounded-lg p-1.5 shrink-0 border border-stone-100">
+                  <Image
+                    src={reward.image}
+                    alt={reward.name}
+                    width={64}
+                    height={64}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <div className="grow">
-                  <h4 className="font-bold text-xl text-gray-800 mb-1">{reward.name}</h4>
-                  <p className="text-primary-600 font-bold mb-4">{reward.points} pts</p>
-                  <button 
+                <div className="grow min-w-0">
+                  <h3 className="font-medium text-sm text-stone-900 truncate">{reward.name}</h3>
+                  <p className="text-xs font-mono text-stone-500 tabular-nums mt-0.5 mb-3">
+                    {reward.points} pts
+                  </p>
+                  <button
                     onClick={() => handleRedeem(reward)}
-                    disabled={!canRedeem}
-                    className={`w-full py-3 rounded-full font-bold transition-all ${
-                      canRedeem 
-                        ? 'bg-accent-fire hover:bg-orange-500 text-white shadow-lg shadow-accent-fire/30 active:scale-95' 
-                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    disabled={!canRedeem || isBusy}
+                    className={`w-full py-2 rounded-lg text-xs font-medium transition-colors ${
+                      canRedeem && !isBusy
+                        ? 'bg-primary-600 hover:bg-primary-700 text-white'
+                        : 'bg-stone-100 text-stone-400 cursor-not-allowed'
                     }`}
                   >
-                    {canRedeem ? 'CANJEAR' : 'PUNTOS INSUFICIENTES'}
+                    {isBusy ? 'Canjeando...' : canRedeem ? 'Canjear premio' : 'Puntos insuficientes'}
                   </button>
                 </div>
               </div>
             );
           })}
         </div>
+      </div>
+
+      {/* Redemption History */}
+      <div>
+        <h2 className="text-base font-medium text-stone-900 mb-4">Historial de canjes</h2>
+        {redemptions.length === 0 ? (
+          <div className="bg-white rounded-xl p-8 text-center text-xs text-stone-400 border border-stone-200/80">
+            Aún no tienes premios canjeados.
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl border border-stone-200/80 divide-y divide-stone-100">
+            {redemptions.map((item) => (
+              <div
+                key={item._id}
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="text-sm font-medium text-stone-900">{item.rewardName}</p>
+                  <p className="text-xs text-stone-500 font-mono tabular-nums mt-0.5">
+                    {new Date(item.createdAt).toLocaleString('es-BO')} · -{item.pointsSpent} pts
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs text-stone-700 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200/80">
+                    {item.code}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">
+                    <span className={`w-1.5 h-1.5 rounded-full ${item.status === 'DELIVERED' ? 'bg-primary-600' : 'bg-amber-500'}`} />
+                    {item.status === 'DELIVERED' ? 'Entregado' : 'Pendiente'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

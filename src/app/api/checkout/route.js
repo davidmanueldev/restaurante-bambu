@@ -13,11 +13,14 @@ export async function POST(req) {
   const userEmail = session?.user?.email;
 
   const orderDoc = await Order.create({
+    orderNumber: `BMB-${Date.now().toString().slice(-5)}`,
     userEmail,
     ...address,
     cartProducts,
     selectedTime,
     paymentMethod,
+    orderType: 'TAKEOUT',
+    status: 'PENDING',
     paid: false,
   });
 

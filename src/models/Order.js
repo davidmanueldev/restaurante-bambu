@@ -1,6 +1,7 @@
 import {model, models, Schema} from "mongoose";
 
 const OrderSchema = new Schema({
+  orderNumber: String,
   userEmail: String,
   phone: String,
   streetAddress: String,
@@ -11,6 +12,19 @@ const OrderSchema = new Schema({
   selectedTime: String,
   paymentMethod: String,
   advanceAmount: Number,
+  orderType: {
+    type: String,
+    enum: ['DINE_IN', 'TAKEOUT'],
+    default: 'TAKEOUT',
+  },
+  tableNumber: Number,
+  status: {
+    type: String,
+    enum: ['PENDING', 'PREPARING', 'READY', 'DELIVERED', 'CANCELLED'],
+    default: 'PENDING',
+  },
+  notes: String,
+  total: Number,
   paid: {type: Boolean, default: false},
 }, {timestamps: true});
 
