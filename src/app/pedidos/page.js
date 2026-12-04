@@ -1,6 +1,5 @@
 'use client';
 import {CartContext} from "@/components/AppContext";
-import SectionHeaders from "@/components/layout/SectionHeaders";
 import Image from "next/image";
 import {useContext, useEffect, useState} from "react";
 import toast from "react-hot-toast";
@@ -21,22 +20,23 @@ export default function PedidosPage() {
   useEffect(() => {
     Promise.all([
       fetch('/api/categories').then(res => res.json()),
-      fetch('/api/menu-items').then(res => res.json())
-    ]).then(([cats, items]) => {
-      setCategories(cats);
-      setMenuItems(items);
-      setLoading(false);
-    });
+      fetch('/api/menu-items').then(res => res.json()),
+    ])
+      .then(([cats, items]) => {
+        setCategories(Array.isArray(cats) ? cats : []);
+        setMenuItems(Array.isArray(items) ? items : []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   function handleTotalPlatesChange(num) {
     setTotalPlates(num);
-    // Initialize plates
     const initialPlates = Array.from({length: num}).map((_, i) => ({
       id: `plate-${Date.now()}-${i}`,
-      numCarnes: 1, // Default 1 meat
+      numCarnes: 1,
       carnes: [],
-      guarnicion: null
+      guarnicion: null,
     }));
     setPlates(initialPlates);
     setActivePlate(0);
@@ -44,17 +44,12 @@ export default function PedidosPage() {
 
   function getPlatePrice(plate) {
     let price = 0;
-    
-    // Suma el precio de cada carne seleccionada
     if (plate.carnes?.length > 0) {
       price += plate.carnes.reduce((acc, carne) => acc + (carne.basePrice || 0), 0);
     }
-    
-    // Suma el precio de la guarnición seleccionada
     if (plate.guarnicion) {
       price += (plate.guarnicion.basePrice || 0);
     }
-    
     return price;
   }
 
@@ -63,16 +58,16 @@ export default function PedidosPage() {
       const newPlates = [...prev];
       const plate = { ...newPlates[activePlate] };
       plate.carnes = [...plate.carnes];
-      
+
       const alreadySelected = plate.carnes.find(c => c._id === item._id);
-      
+
       if (alreadySelected) {
         plate.carnes = plate.carnes.filter(c => c._id !== item._id);
       } else {
         if (plate.carnes.length < plate.numCarnes) {
           plate.carnes.push(item);
         } else {
-          toast.error(`Solo puedes seleccionar ${plate.numCarnes} carne(s) para este plato.`);
+          toast.error(`Solo puedes seleccionar ${plate.numCarnes} carne(s) para este plato`);
         }
       }
       newPlates[activePlate] = plate;
@@ -95,7 +90,6 @@ export default function PedidosPage() {
       const newPlates = [...prev];
       const plate = { ...newPlates[activePlate] };
       plate.numCarnes = num;
-      // Trim selected meats if needed
       if (plate.carnes.length > num) {
         plate.carnes = plate.carnes.slice(0, num);
       }
@@ -115,20 +109,19 @@ export default function PedidosPage() {
 
   function handleCheckout() {
     if (!allPlatesComplete()) {
-      toast.error('Por favor, completa la configuración de todos los platos.');
+      toast.error('Completa la configuración de todos los platos');
       return;
     }
 
-    // Add each plate to cart
-    plates.forEach((plate, index) => {
+    plates.forEach((plate) => {
       const product = {
         _id: plate.id,
-        name: `Plato ${plate.numCarnes} Carne(s)`,
+        name: `Plato ${plate.numCarnes} ${plate.numCarnes === 1 ? 'carne' : 'carnes'}`,
         basePrice: getPlatePrice(plate),
-        image: '/carne.png', // Default image
-        description: `Carnes: ${plate.carnes.map(c => c.name).join(', ')} | Guarnición: ${plate.guarnicion.name}`,
+        image: '/carne.png',
+        description: `Carnes: ${plate.carnes.map(c => c.name).join(', ')} · Guarnición: ${plate.guarnicion.name}`,
         isPlate: true,
-        plateConfig: plate
+        plateConfig: plate,
       };
       addToCart(product);
     });
@@ -138,7 +131,7 @@ export default function PedidosPage() {
   }
 
   if (loading) {
-    return <div className="text-center mt-24">Cargando menú...</div>;
+    return <div className="text-center py-20 text-sm text-stone-500">Cargando menú...</div>;
   }
 
   const mainCategoriesIds = categories.filter(c => c.type === 'main' || !c.type).map(c => c._id);
@@ -149,15 +142,22 @@ export default function PedidosPage() {
 
   if (totalPlates === null) {
     return (
-      <section className="mt-16 mb-24 max-w-2xl mx-auto text-center">
-        <SectionHeaders mainHeader="Arma tu Pedido" subHeader="Paso 1" />
-        <h3 className="text-2xl font-bold text-primary-950 mb-8">¿Cuántos platos deseas preparar?</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <section className="mt-8 mb-24 max-w-xl mx-auto">
+        <p className="text-xs font-medium text-stone-500 mb-1">Paso 1 de 2</p>
+        <h1 className="text-2xl md:text-3xl font-medium tracking-tight text-stone-900 mb-2">
+          Arma tu pedido
+        </h1>
+        <p className="text-sm text-stone-500 mb-8">
+          Indica cuántos platos deseas preparar para configurar cada uno.
+        </p>
+
+        <div className="grid grid-cols-4 gap-3">
           {[1, 2, 3, 4, 5, 6, 7, 8].map(num => (
             <button
               key={num}
+              type="button"
               onClick={() => handleTotalPlatesChange(num)}
-              className="bg-white border-2 border-gray-100 hover:border-primary-400 p-8 rounded-2xl text-3xl font-black text-primary-600 transition-all hover:scale-105 hover:shadow-lg"
+              className="bg-white border border-stone-200 hover:border-primary-600 hover:bg-primary-50/30 py-6 rounded-xl text-2xl font-medium font-mono tabular-nums text-stone-900 transition-colors"
             >
               {num}
             </button>
@@ -168,159 +168,188 @@ export default function PedidosPage() {
   }
 
   return (
-    <section className="mt-8 mb-24 max-w-7xl mx-auto">
-      <SectionHeaders mainHeader="Configura tus Platos" subHeader="Paso 2" />
-      
-      <div className="grid md:grid-cols-[1fr_350px] gap-8 mt-12">
-        {/* Left: Wizard */}
-        <div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-xl border-2 border-gray-50">
-          
-          {/* Plate Tabs */}
-          <div className="flex gap-2 overflow-x-auto pb-4 mb-8 custom-scrollbar">
-            {plates.map((plate, index) => (
-              <button
-                key={plate.id}
-                onClick={() => setActivePlate(index)}
-                className={`whitespace-nowrap px-6 py-3 rounded-full font-bold transition-all ${
-                  activePlate === index 
-                    ? 'bg-primary-600 text-white shadow-md shadow-primary-200' 
-                    : isPlateComplete(plate) 
-                      ? 'bg-bambu-50 text-primary-700 border-2 border-primary-200'
-                      : 'bg-gray-100 text-gray-500 border-2 border-transparent hover:bg-gray-200'
-                }`}
-              >
-                Plato {index + 1}
-                {isPlateComplete(plate) && <span className="ml-2">✓</span>}
-              </button>
-            ))}
-          </div>
+    <section className="mt-4 mb-24 max-w-6xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p className="text-xs font-medium text-stone-500 mb-1">Paso 2 de 2</p>
+          <h1 className="text-2xl md:text-3xl font-medium tracking-tight text-stone-900">
+            Configura tus platos
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => setTotalPlates(null)}
+          className="text-xs font-medium text-stone-600 hover:text-stone-900 border border-stone-200 bg-white px-3.5 py-2 rounded-lg self-start sm:self-auto"
+        >
+          Cambiar cantidad ({totalPlates})
+        </button>
+      </div>
 
-          <div className="mb-8">
-            <h4 className="text-xl font-bold text-primary-950 mb-4">1. Elige el tamaño del plato</h4>
-            <div className="flex gap-4">
-              {[1, 2, 3].map(num => (
+      <div className="grid lg:grid-cols-[1.35fr_0.65fr] gap-6 items-start">
+        {/* Left: Configurator */}
+        <div className="bg-white p-6 rounded-xl border border-stone-200/80 space-y-8">
+          {/* Plate Tabs */}
+          <div className="flex gap-2 overflow-x-auto pb-2 border-b border-stone-100">
+            {plates.map((plate, index) => {
+              const complete = isPlateComplete(plate);
+              return (
                 <button
-                  key={num}
-                  onClick={() => handleNumCarnesChange(num)}
-                  className={`flex-1 py-4 rounded-xl font-bold border-2 transition-all ${
-                    plates[activePlate].numCarnes === num
-                      ? 'border-primary-500 bg-primary-50 text-primary-700'
-                      : 'border-gray-200 text-gray-500 hover:border-primary-300'
+                  type="button"
+                  key={plate.id}
+                  onClick={() => setActivePlate(index)}
+                  className={`whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                    activePlate === index
+                      ? 'bg-stone-900 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                   }`}
                 >
-                  {num} {num === 1 ? 'Carne' : 'Carnes'}
+                  <span className={`w-1.5 h-1.5 rounded-full ${complete ? 'bg-primary-500' : 'bg-stone-400'}`} />
+                  Plato {index + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 1. Size */}
+          <div>
+            <h2 className="text-sm font-medium text-stone-900 mb-3">1. Cantidad de carnes</h2>
+            <div className="grid grid-cols-3 gap-2.5">
+              {[1, 2, 3].map(num => (
+                <button
+                  type="button"
+                  key={num}
+                  onClick={() => handleNumCarnesChange(num)}
+                  className={`py-2.5 rounded-lg text-xs font-medium border transition-colors ${
+                    plates[activePlate].numCarnes === num
+                      ? 'border-primary-600 bg-primary-50/50 text-stone-900'
+                      : 'border-stone-200 text-stone-600 hover:border-stone-300'
+                  }`}
+                >
+                  {num} {num === 1 ? 'carne' : 'carnes'}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mb-8">
-            <h4 className="text-xl font-bold text-primary-950 mb-4">
-              2. Selecciona {plates[activePlate].numCarnes} carne(s)
-              <span className="text-sm font-normal text-gray-500 ml-2">
-                ({plates[activePlate].carnes.length}/{plates[activePlate].numCarnes})
+          {/* 2. Meats */}
+          <div>
+            <div className="flex items-baseline justify-between mb-3">
+              <h2 className="text-sm font-medium text-stone-900">
+                2. Selecciona {plates[activePlate].numCarnes} {plates[activePlate].numCarnes === 1 ? 'carne' : 'carnes'}
+              </h2>
+              <span className="text-xs font-mono text-stone-400 tabular-nums">
+                {plates[activePlate].carnes.length}/{plates[activePlate].numCarnes}
               </span>
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {carnes.map(item => {
                 const isSelected = plates[activePlate].carnes.some(c => c._id === item._id);
                 return (
-                  <div 
+                  <button
+                    type="button"
                     key={item._id}
                     onClick={() => handleMeatSelection(item)}
-                    className={`cursor-pointer rounded-2xl p-4 border-2 transition-all text-center ${
-                      isSelected 
-                        ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-200' 
-                        : 'border-gray-100 hover:border-primary-300 hover:shadow-md bg-white'
+                    className={`!flex !flex-col !items-center rounded-xl p-3 border transition-colors text-center ${
+                      isSelected
+                        ? 'border-primary-600 bg-primary-50/40'
+                        : 'border-stone-200 hover:border-stone-300 bg-white'
                     }`}
                   >
-                    <div className="h-20 relative mb-2">
-                      <Image src={item.image || '/carne.png'} layout="fill" objectFit="contain" alt={item.name} />
+                    <div className="h-16 w-full relative mb-2">
+                      <Image
+                        src={item.image || '/carne.png'}
+                        fill
+                        sizes="120px"
+                        alt={item.name}
+                        className="object-contain"
+                      />
                     </div>
-                    <span className={`font-semibold text-sm ${isSelected ? 'text-primary-800' : 'text-gray-700'}`}>
-                      {item.name}
-                    </span>
-                  </div>
+                    <span className="font-medium text-xs text-stone-900">{item.name}</span>
+                    <span className="font-mono text-[11px] text-stone-500 tabular-nums mt-0.5">Bs {item.basePrice}</span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
+          {/* 3. Sides */}
           <div>
-            <h4 className="text-xl font-bold text-primary-950 mb-4">3. Elige 1 guarnición</h4>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <h2 className="text-sm font-medium text-stone-900 mb-3">3. Elige 1 guarnición</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {guarniciones.map(item => {
                 const isSelected = plates[activePlate].guarnicion?._id === item._id;
                 return (
-                  <div 
+                  <button
+                    type="button"
                     key={item._id}
                     onClick={() => handleSideSelection(item)}
-                    className={`cursor-pointer rounded-2xl p-4 border-2 transition-all text-center ${
-                      isSelected 
-                        ? 'border-primary-500 bg-primary-50 ring-2 ring-primary-200' 
-                        : 'border-gray-100 hover:border-primary-300 hover:shadow-md bg-white'
+                    className={`!flex !flex-col !items-center rounded-xl p-3 border transition-colors text-center ${
+                      isSelected
+                        ? 'border-primary-600 bg-primary-50/40'
+                        : 'border-stone-200 hover:border-stone-300 bg-white'
                     }`}
                   >
-                    <div className="h-20 relative mb-2">
-                      <Image src={item.image || '/sallad1.png'} layout="fill" objectFit="contain" alt={item.name} />
+                    <div className="h-16 w-full relative mb-2">
+                      <Image
+                        src={item.image || '/sallad1.png'}
+                        fill
+                        sizes="120px"
+                        alt={item.name}
+                        className="object-contain"
+                      />
                     </div>
-                    <span className={`font-semibold text-sm ${isSelected ? 'text-primary-800' : 'text-gray-700'}`}>
-                      {item.name}
-                    </span>
-                  </div>
+                    <span className="font-medium text-xs text-stone-900">{item.name}</span>
+                    <span className="font-mono text-[11px] text-stone-500 tabular-nums mt-0.5">Bs {item.basePrice}</span>
+                  </button>
                 );
               })}
             </div>
           </div>
-
         </div>
 
         {/* Right: Ticket Summary */}
-        <div className="md:sticky md:top-24 h-fit">
-          <div className="bg-bambu-950 rounded-[2rem] p-6 text-white shadow-2xl">
-            <h3 className="text-2xl font-black mb-6 tracking-tight text-primary-100">Resumen del Pedido</h3>
-            
-            <div className="space-y-6 mb-8 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar-dark">
-              {plates.map((plate, index) => (
-                <div key={plate.id} className="border-b border-primary-800/50 pb-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="font-bold text-lg">
-                      Plato {index + 1}
-                      {!isPlateComplete(plate) && <span className="ml-2 text-[10px] uppercase font-bold bg-accent-fire/20 text-accent-fire px-2 py-0.5 rounded-full">Incompleto</span>}
-                    </span>
-                    <span className="font-medium text-primary-300">Bs {getPlatePrice(plate)}</span>
-                  </div>
-                  
-                  <div className="text-sm text-gray-300 space-y-1">
-                    {plate.carnes.length > 0 ? (
-                      <p><span className="text-primary-400">Carnes:</span> {plate.carnes.map(c => c.name).join(', ')}</p>
-                    ) : (
-                      <p className="text-gray-500 italic">Sin carnes seleccionadas</p>
-                    )}
-                    {plate.guarnicion ? (
-                      <p><span className="text-primary-400">Guarnición:</span> {plate.guarnicion.name}</p>
-                    ) : (
-                      <p className="text-gray-500 italic">Sin guarnición seleccionada</p>
-                    )}
-                  </div>
+        <div className="lg:sticky lg:top-6 bg-stone-900 rounded-2xl p-6 text-stone-100">
+          <h2 className="text-base font-medium text-white mb-4">Resumen del pedido</h2>
+
+          <div className="divide-y divide-stone-800 max-h-[380px] overflow-y-auto mb-5 pr-1">
+            {plates.map((plate, index) => (
+              <div key={plate.id} className="py-3 first:pt-0">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="text-sm font-medium text-white inline-flex items-center gap-2">
+                    <span className={`w-1.5 h-1.5 rounded-full ${isPlateComplete(plate) ? 'bg-primary-500' : 'bg-amber-500'}`} />
+                    Plato {index + 1}
+                  </span>
+                  <span className="font-mono text-xs text-stone-300 tabular-nums">Bs {getPlatePrice(plate)}</span>
                 </div>
-              ))}
+
+                <div className="text-xs text-stone-400 space-y-0.5 pl-3.5">
+                  <p>
+                    Carnes: {plate.carnes.length > 0 ? plate.carnes.map(c => c.name).join(', ') : 'Pendiente'}
+                  </p>
+                  <p>
+                    Guarnición: {plate.guarnicion ? plate.guarnicion.name : 'Pendiente'}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-4 border-t border-stone-800">
+            <div className="flex justify-between items-baseline mb-4">
+              <span className="text-xs text-stone-400">Total estimado</span>
+              <span className="text-2xl font-medium font-mono tabular-nums text-white">
+                Bs {plates.reduce((acc, p) => acc + getPlatePrice(p), 0)}
+              </span>
             </div>
 
-            <div className="pt-4 border-t border-primary-700">
-              <div className="flex justify-between items-center text-xl font-bold mb-6">
-                <span>Total Estimado</span>
-                <span>Bs {plates.reduce((acc, p) => acc + getPlatePrice(p), 0)}</span>
-              </div>
-              
-              <button 
-                onClick={handleCheckout}
-                disabled={!allPlatesComplete()}
-                className="w-full bg-primary-500 hover:bg-primary-400 disabled:bg-gray-600 disabled:text-gray-400 text-white font-bold py-4 rounded-full transition-all shadow-lg shadow-primary-900/50 active:scale-95"
-              >
-                IR A PAGAR
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleCheckout}
+              disabled={!allPlatesComplete()}
+              className="w-full bg-primary-600 hover:bg-primary-500 disabled:bg-stone-800 disabled:text-stone-500 text-white font-medium py-3 rounded-lg transition-colors"
+            >
+              Continuar al pago
+            </button>
           </div>
         </div>
       </div>
